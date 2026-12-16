@@ -512,7 +512,6 @@
                     <div class="timer" id="timer">00:00:00</div>
                     <div class="preview-message" id="previewMessage">🎬 녹화 준비 중</div>
                     <div class="preview-submessage" id="previewSubmessage">녹화 시작 버튼을 클릭하여 화면 녹화를 시작하세요</div>
-                    <video id="previewVideo" style="display: none; width: 100%; height: 100%; object-fit: contain;"></video>
                 </div>
 
                 <div class="info-bar">
@@ -571,6 +570,7 @@
         let isPaused = false;
         let pausedTime = 0;
         let pauseStartTime;
+        let lastDownloadUrl = null;
 
         const startBtn = document.getElementById('startBtn');
         const stopBtn = document.getElementById('stopBtn');
@@ -589,7 +589,6 @@
         const errorMessage = document.getElementById('errorMessage');
         const previewMessage = document.getElementById('previewMessage');
         const previewSubmessage = document.getElementById('previewSubmessage');
-        const previewVideo = document.getElementById('previewVideo');
 
         // 브라우저 호환성 체크
         function checkBrowserCompatibility() {
@@ -743,15 +742,19 @@
 
                 mediaRecorder.onstop = () => {
                     const blob = new Blob(recordedChunks, { type: 'video/webm' });
-                    const url = URL.createObjectURL(blob);
+                    if (lastDownloadUrl) {
+                        URL.revokeObjectURL(lastDownloadUrl);
+                    }
+                    const blobUrl = URL.createObjectURL(blob);
+                    lastDownloadUrl = blobUrl;
                     const a = document.createElement('a');
-                    a.href = url;
+                    a.setAttribute('href', blobUrl);
                     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-                    a.download = `screen_recording_${timestamp}.webm`;
+                    const ext = 'webm';
+                    a.setAttribute('download', `screen_recording_${timestamp}.${ext}`);
                     
                     downloadBtn.onclick = () => {
                         a.click();
-                        URL.revokeObjectURL(url);
                     };
                     downloadBtn.disabled = false;
                 };
