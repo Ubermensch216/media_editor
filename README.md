@@ -1,84 +1,127 @@
-# 🎬 MultiMedia Editor Pro
+# 브라우저 미디어 도구 모음
 
-> **FFmpeg.wasm 기반의 강력한 100% 클라이언트 사이드 웹 멀티미디어 에디터**  
-> 서버 업로드 없이 브라우저 내에서 비디오/오디오 편집, 화면 녹화, 포맷 변환 및 파일 병합을 안전하고 빠르게 처리하세요.
+설치 없이 HTML 파일 하나를 브라우저로 열어 쓰는 미디어 도구 두 가지를 담은 저장소입니다. 두 프로그램은 서로 독립적이며, 필요한 것만 따로 써도 됩니다.
 
----
-
-## 💡 주요 특징 (Key Features)
-
-- **🔒 100% 개인정보 보호 (Privacy-First)**: 모든 미디어 처리가 사용자의 브라우저(WebAssembly) 내에서만 수행됩니다. 파일이 외부 서버로 전송되지 않습니다.
-- **⚡ 무설치 / 빌드 프리 (Zero Setup)**: 별도의 설치나 컴파일 과정 없이 `media_editor.html` 파일 하나만 브라우저로 열면 즉시 사용 가능합니다.
-- **📱 PWA & 오프라인 지원**: Service Worker와 IndexedDB를 탑재하여 오프라인 환경에서도 안정적인 작업을 지원합니다.
-- **🎛️ 올인원 미디어 솔루션**: 비디오·오디오 트림/자르기, 화면 및 웹캠 녹화, 파일 합치기, 포맷 및 코덱 변환, 메타데이터 편집까지 다양한 기능을 제공합니다.
-
----
-
-## 🚀 주요 기능 (Core Capabilities)
-
-### 1. ✂️ 영상 / 음성 편집 (Media Edit & Filter)
-- **타임라인 & 파형(Waveform)**: 직관적인 인터페이스로 시작/종료 지점을 지정하여 구간 추출
-- **미세 조절**: 재생 속도(0.25x ~ 4.0x) 및 음량(0% ~ 200%) 설정
-- **비디오 필터**: 흑백, 블러, 엣지 검출, 세피아, 네거티브, 밝기/대비 실시간 조정
-
-### 2. 🎥 화면 및 웹캠 녹화 (Screen Recording & PIP)
-- **녹화 대상 지정**: 전체 화면, 특정 애플리케이션 창, 브라우저 탭 선택 지원
-- **오디오 캡처**: 시스템 소리 및 마이크 음성 동시/선택 녹음
-- **화질 & 프레임율**: SD부터 8K(4320p) 해상도 및 15~60 FPS 선택
-- **웹캠 PIP(Picture-in-Picture)**: 화면 녹화와 웹캠 오버레이 화면 동시 기록 (위치 지정 가능)
-
-### 3. 🔗 파일 합치기 (File Merge & Transitions)
-- **드래그 앤 드롭 정렬**: 여러 영상/음성 파일의 순서를 손쉽게 변경
-- **다양한 트랜지션**: 페이드(Fade), 디졸브(Dissolve), 와이프(Wipe), 슬라이드(Slide) 효과 지원
-- **출력 포맷 지정**: MP4, AVI, MKV, WEBM, MP3, WAV 등 원하는 형식으로 병합
-
-### 4. 🔄 형식 및 코덱 변환 (Format & Codec Conversion)
-- **포맷 변환**: 
-  - 비디오: MP4, AVI, MKV, WEBM, MOV, FLV, WMV
-  - 오디오: MP3, WAV, AAC, OGG, FLAC, M4A
-  - 이미지: Animated GIF
-- **세부 코덱 제어**: H.264, H.265/HEVC, VP8, VP9, AV1, AAC, Opus, FLAC 등 지원
-- **고급 옵션**: 해상도 축소/확대, 비디오/오디오 비트레이트 조절, 오디오/비디오 트랙 제거
-
-### 5. ⚙️ 고급 도구 (Advanced Tools)
-- **FFmpeg 명령어 생성기**: GUI 조작을 통해 실제 실행 가능한 `ffmpeg` CLI 커맨드 자동 생성
-- **메타데이터 편집기**: 미디어 파일의 아티스트, 앨범, 제목 등 태그 정보 수정
-- **일괄 처리 (Batch Processor)**: 다량의 파일에 동일한 변환/편집 작업 적용
-- **음성/프레임 추출**: 비디오에서 MP3 오디오만 추출하거나 주요 프레임을 이미지로 캡처
-- **캐시 및 성능 관리**: IndexedDB 용량 제어, Web Worker 멀티스레딩 지원
-
----
-
-## 🛠️ 기술 스택 (Tech Stack)
-
-| 구분 | 기술 / 라이브러리 |
-| :--- | :--- |
-| **Frontend** | HTML5, Vanilla CSS3, JavaScript (ES6+) |
-| **Media Processing** | [FFmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) (`@ffmpeg/ffmpeg`, `@ffmpeg/core`) |
-| **Recording API** | HTML5 MediaRecorder API, Screen Capture API |
-| **Storage & Offline** | IndexedDB API, Service Worker API (PWA) |
-
----
-
-## 💻 실행 방법 (Getting Started)
-
-1. 이 저장소를 클론(Clone)하거나 다운로드합니다.
-2. 실행하려는 브라우저(Chrome, Edge, Firefox 등 최신 웹브라우저 권장)에서 `media_editor.html` 파일을 엽니다.
-3. 파일 조작 및 녹화 기능을 바로 이용하실 수 있습니다.
-
-> 💡 **참고 (Browser Compatibility)**  
-> FFmpeg.wasm의 성능 향상 및 멀티스레딩(SharedArrayBuffer) 활용을 위해 최신 Chromium 기반 브라우저(Chrome, Edge) 이용을 권장합니다.
-
----
-
-## 📁 주요 파일 구조 (File Structure)
+| 프로그램 | 파일 | 한 줄 설명 |
+| :--- | :--- | :--- |
+| [MultiMedia Editor Pro](#1-multimedia-editor-pro) | `media_editor.html` | FFmpeg.wasm 기반 영상·음성 편집, 변환, 합치기 |
+| [화면 녹화](#2-화면-녹화-screen-recorder) | `screen_recorder.html` | 화면을 녹화해 MP4/WebM 파일로 저장하는 단일 파일 도구 |
 
 ```text
 .
-├── media_editor.html           # 메인 멀티미디어 에디터 애플리케이션 (통합 버전)
-├── screen_recorder.html        # 화면 녹화 전용 사이드바 툴 모듈
-├── screen_recording.html       # 화면 녹화 전문 모듈
-├── screen_recording_codec.html # 코덱 상세 설정 특화 화면 녹화 툴
-├── GEMINI.md                   # 개발자 및 LLM 가이드용 프로젝트 기술 문서
-└── README.md                   # 프로젝트 소개 문서
+├── media_editor.html     # MultiMedia Editor Pro
+├── screen_recorder.html  # 화면 녹화
+├── GEMINI.md             # 개발자 및 LLM 가이드용 프로젝트 기술 문서
+└── README.md             # 이 문서
 ```
+
+---
+
+## 1. MultiMedia Editor Pro
+
+> **FFmpeg.wasm 기반의 100% 클라이언트 사이드 웹 멀티미디어 에디터**
+> 서버 업로드 없이 브라우저 안에서 비디오/오디오 편집, 화면 녹화, 포맷 변환, 파일 병합을 처리합니다.
+
+### 주요 특징
+
+- **개인정보 보호**: 모든 미디어 처리가 사용자의 브라우저(WebAssembly) 안에서만 수행됩니다. 파일이 외부 서버로 전송되지 않습니다.
+- **무설치**: 별도의 설치나 빌드 없이 `media_editor.html` 파일 하나만 브라우저로 열면 바로 사용할 수 있습니다.
+- **PWA & 오프라인 지원**: Service Worker와 IndexedDB로 오프라인 환경에서도 작업을 지원합니다.
+- **올인원**: 트림/자르기, 화면·웹캠 녹화, 파일 합치기, 포맷·코덱 변환, 메타데이터 편집을 한곳에서 제공합니다.
+
+### 주요 기능
+
+#### 영상 / 음성 편집
+- **타임라인 & 파형**: 시작/종료 지점을 지정해 구간 추출
+- **미세 조절**: 재생 속도(0.25x ~ 4.0x), 음량(0% ~ 200%)
+- **비디오 필터**: 흑백, 블러, 엣지 검출, 세피아, 네거티브, 밝기/대비 실시간 조정
+
+#### 화면 및 웹캠 녹화
+- **녹화 대상**: 전체 화면, 특정 애플리케이션 창, 브라우저 탭
+- **오디오**: 시스템 소리 및 마이크 음성 동시/선택 녹음
+- **화질 & 프레임율**: SD ~ 8K(4320p), 15 ~ 60 FPS
+- **웹캠 PIP**: 화면 녹화와 웹캠 오버레이 동시 기록 (위치 지정 가능)
+
+#### 파일 합치기
+- **드래그 앤 드롭 정렬**: 여러 영상/음성 파일의 순서 변경
+- **트랜지션**: 페이드, 디졸브, 와이프, 슬라이드
+- **출력 포맷**: MP4, AVI, MKV, WEBM, MP3, WAV 등
+
+#### 형식 및 코덱 변환
+- **포맷 변환**
+  - 비디오: MP4, AVI, MKV, WEBM, MOV, FLV, WMV
+  - 오디오: MP3, WAV, AAC, OGG, FLAC, M4A
+  - 이미지: Animated GIF
+- **코덱 제어**: H.264, H.265/HEVC, VP8, VP9, AV1, AAC, Opus, FLAC 등
+- **고급 옵션**: 해상도 조정, 비디오/오디오 비트레이트 조절, 오디오/비디오 트랙 제거
+
+#### 고급 도구
+- **FFmpeg 명령어 생성기**: GUI 조작으로 실행 가능한 `ffmpeg` 명령어 자동 생성
+- **메타데이터 편집기**: 아티스트, 앨범, 제목 등 태그 정보 수정
+- **일괄 처리**: 여러 파일에 같은 변환/편집 작업 적용
+- **음성/프레임 추출**: 영상에서 MP3 오디오 추출, 주요 프레임 이미지 캡처
+- **캐시 및 성능 관리**: IndexedDB 용량 제어, Web Worker 멀티스레딩
+
+### 기술 스택
+
+| 구분 | 기술 / 라이브러리 |
+| :--- | :--- |
+| Frontend | HTML5, Vanilla CSS3, JavaScript (ES6+) |
+| Media Processing | [FFmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) (`@ffmpeg/ffmpeg`, `@ffmpeg/core`) |
+| Recording API | MediaRecorder API, Screen Capture API |
+| Storage & Offline | IndexedDB API, Service Worker API (PWA) |
+
+### 실행 방법
+
+1. 저장소를 클론하거나 내려받습니다.
+2. Chrome, Edge 등 최신 브라우저에서 `media_editor.html`을 엽니다.
+
+> FFmpeg.wasm의 성능과 멀티스레딩(SharedArrayBuffer) 활용을 위해 Chromium 기반 브라우저(Chrome, Edge)를 권장합니다.
+
+---
+
+## 2. 화면 녹화 (Screen Recorder)
+
+> **화면을 녹화해 내 PC에 파일로 저장하는 단일 HTML 도구**
+> 외부 스크립트·글꼴·통신 없이 파일 하나로 동작하며, 행정망 등 인터넷이 제한된 환경에서도 쓸 수 있습니다.
+
+### 주요 기능
+
+- **녹화 대상**: 전체 화면, 프로그램 창, 브라우저 탭 (브라우저의 공유 창에서 최종 선택)
+- **소리**: 시스템 소리와 마이크를 하나의 트랙으로 합쳐 녹음, 마이크 장치 선택, 소리 입력 표시줄
+- **영상 설정**: 해상도(원본 ~ 최대 4K), 초당 프레임(15/30/60), 화질 3단계(절약·표준·고화질)
+- **저장 형식**: MP4(브라우저 지원 시 기본값, 윈도우 기본 플레이어·한글·파워포인트 호환) 또는 WebM
+- **웹캠**: 화면 위 작은 창(Picture-in-Picture)으로 띄워 전체 화면 녹화에 함께 담기
+- **녹화 제어**: 시작 전 3초 대기, 일시정지·재개, 공유 창이 떠 있는 동안 취소
+- **녹화 파일 목록**: 녹화본마다 미리보기·저장·삭제, 실제 파일 크기와 녹화 시간 표시
+- **안전장치**: 녹화 중 설정 잠금, 저장하지 않은 파일이 있을 때 삭제·페이지 닫기 경고
+- **단축키**: `Alt` + `R` 녹화 시작·종료, `Alt` + `P` 일시정지·재개
+
+### 사용 방법
+
+1. Chrome 또는 Edge 최신 버전에서 `screen_recorder.html`을 엽니다.
+2. 왼쪽에서 녹화 대상, 소리, 화질, 저장 형식을 고릅니다.
+3. **녹화 시작**을 누르고, 브라우저 공유 창에서 녹화할 화면을 선택합니다.
+   - 시스템 소리가 필요하면 공유 창에서 **오디오 공유**를 함께 선택합니다.
+4. **녹화 종료**를 누르거나 브라우저의 **공유 중지**를 누르면 파일이 만들어집니다.
+5. 녹화 파일 목록에서 **저장**을 눌러 내 PC에 내려받습니다.
+
+> 녹화한 영상은 서버로 전송되지 않고 브라우저 메모리에만 있습니다. 저장하지 않고 페이지를 닫으면 사라집니다.
+
+### 기술 메모
+
+| 구분 | 내용 |
+| :--- | :--- |
+| 구성 | HTML·CSS·JavaScript 단일 파일, 외부 의존성 없음 |
+| 녹화 | Screen Capture API(`getDisplayMedia`), MediaRecorder API |
+| 오디오 합성 | Web Audio API(`MediaStreamAudioDestinationNode`)로 시스템 소리 + 마이크를 한 트랙으로 합침 |
+| 형식 선택 | `MediaRecorder.isTypeSupported`로 MP4(H.264/AAC) → WebM(VP9/VP8, Opus) 순서로 확인 |
+| 웹캠 | `requestPictureInPicture`로 화면 위에 띄움 (Chrome·Edge) |
+| 저장소 | 브라우저 저장소를 쓰지 않음 (녹화본은 메모리에만 보관) |
+
+### 서비스 등록 시 참고
+
+AI부기주무관 서비스 등록 자동 점검(파일 크기, 단일 파일, 외부 스크립트·리소스·통신, 브라우저 저장소, 동적 코드)을 모두 통과하도록 작성했습니다.
+
+- 점검기는 `URL(` 형태의 코드를 같은 폴더의 파일 참조(CSS `url(...)`)로 잘못 판단합니다. 그래서 `URL.createObjectURL(blob)` 대신 `URL.createObjectURL.call(URL, blob)` 형태로 호출합니다. 코드를 고칠 때 이 형태를 유지해야 합니다.
+- 사용자 화면은 격리된 상태로 실행되므로, 운영 측에서 화면 공유와 다운로드를 허용하지 않으면 사이트 안에서는 녹화나 저장이 제한될 수 있습니다.

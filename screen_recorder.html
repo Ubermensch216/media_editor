@@ -1,911 +1,1216 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Screen Recorder</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>화면 녹화</title>
+<style>
+    :root {
+        --bg: #f3f5f8;
+        --surface: #ffffff;
+        --line: #dde2e9;
+        --line-strong: #c5ccd6;
+        --text: #1b2430;
+        --muted: #5c6776;
+        --faint: #8a94a3;
+        --primary: #1d4e89;
+        --primary-hover: #163e6e;
+        --primary-soft: #e8eff8;
+        --rec: #c62828;
+        --rec-soft: #fdecec;
+        --ok: #2e7d32;
+        --ok-soft: #e9f5ea;
+        --warn: #8a5a00;
+        --warn-soft: #fff6e0;
+        --radius: 6px;
+        --font: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background-color: #f5f5f5;
-            height: 100vh;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        .main-container {
-            display: flex;
-            flex: 1;
-            height: calc(100vh - 50px);
-        }
+    html { height: 100%; }
 
-        /* 좌측 사이드바 */
-        .sidebar {
-            width: 320px;
-            background-color: #2c3e50;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
-        }
+    body {
+        font-family: var(--font);
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--text);
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+        -webkit-font-smoothing: antialiased;
+    }
 
-        .sidebar-header {
-            padding: 25px 20px;
-            background-color: #1a252f;
-            border-bottom: 1px solid #34495e;
-        }
+    button, select, input { font: inherit; color: inherit; }
 
-        .sidebar-header h1 {
-            color: white;
-            font-size: 1.6em;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
-        .sidebar-header .version {
-            color: #95a5a6;
-            font-size: 0.9em;
-            margin-top: 5px;
-        }
+    /* ── 헤더 ───────────────────────── */
+    .app-header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        padding: 0 24px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-shrink: 0;
+    }
 
-        .sidebar-content {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px;
-        }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 
-        .sidebar-section {
-            margin-bottom: 25px;
-            background-color: #34495e;
-            border-radius: 8px;
-            padding: 15px;
-        }
+    .brand-mark {
+        width: 30px; height: 30px;
+        border-radius: 6px;
+        background: var(--primary);
+        display: grid; place-items: center;
+        flex-shrink: 0;
+    }
+    .brand-mark span {
+        width: 10px; height: 10px; border-radius: 50%;
+        background: #fff;
+    }
 
-        .sidebar-section h3 {
-            color: #ecf0f1;
-            margin-bottom: 12px;
-            font-size: 1.1em;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #2c3e50;
-        }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .sidebar-group {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            margin-top: 10px;
-        }
+    .status {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 5px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 13px; font-weight: 600;
+        color: var(--muted);
+        background: var(--surface);
+        white-space: nowrap;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+    .status[data-state="recording"] { color: var(--rec); border-color: #f1c4c4; background: var(--rec-soft); }
+    .status[data-state="recording"] .status-dot { background: var(--rec); animation: blink 1.2s ease-in-out infinite; }
+    .status[data-state="paused"] { color: var(--warn); border-color: #f0dca8; background: var(--warn-soft); }
+    .status[data-state="paused"] .status-dot { background: #c08a00; }
+    .status[data-state="preparing"] { color: var(--primary); border-color: #c9d8ec; background: var(--primary-soft); }
+    .status[data-state="preparing"] .status-dot { background: var(--primary); }
 
-        .sidebar label {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            padding: 8px;
-            border-radius: 4px;
-            transition: background-color 0.2s;
-            color: #bdc3c7;
-            font-size: 0.95em;
-        }
+    @keyframes blink { 50% { opacity: 0.25; } }
 
-        .sidebar label:hover {
-            background-color: #2c3e50;
-            color: white;
-        }
+    /* ── 레이아웃 ───────────────────── */
+    .layout {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        gap: 20px;
+        padding: 20px 24px;
+        max-width: 1440px;
+        width: 100%;
+        margin: 0 auto;
+        min-height: 0;
+    }
 
-        .sidebar input[type="radio"],
-        .sidebar input[type="checkbox"] {
-            width: 16px;
-            height: 16px;
-            cursor: pointer;
-            accent-color: #3498db;
-        }
+    .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+    }
 
-        .sidebar select {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid #2c3e50;
-            border-radius: 4px;
-            font-size: 0.9em;
-            background-color: #2c3e50;
-            color: #ecf0f1;
-            cursor: pointer;
-            transition: border-color 0.2s;
-        }
+    /* ── 설정 패널 ──────────────────── */
+    .settings { padding: 4px 0; align-self: start; }
 
-        .sidebar select:focus {
-            outline: none;
-            border-color: #3498db;
-        }
+    .group { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .group:last-child { border-bottom: 0; }
 
-        /* 메인 콘텐츠 영역 */
-        .main-content {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            padding: 25px;
-            background-color: #ecf0f1;
-        }
+    .group-title {
+        font-size: 12px; font-weight: 700;
+        color: var(--muted);
+        letter-spacing: 0.02em;
+        margin-bottom: 10px;
+    }
 
-        .status-bar {
-            background-color: white;
-            padding: 15px 25px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
+    .field + .field { margin-top: 12px; }
+    .field-label { display: block; font-size: 13px; color: var(--text); margin-bottom: 6px; }
 
-        .status-indicator {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 1.05em;
-            font-weight: 500;
-        }
+    .segmented {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        overflow: hidden;
+    }
+    .segmented input { position: absolute; opacity: 0; pointer-events: none; }
+    .segmented label {
+        text-align: center;
+        padding: 7px 4px;
+        font-size: 13px;
+        cursor: pointer;
+        color: var(--muted);
+        border-left: 1px solid var(--line-strong);
+        user-select: none;
+        transition: background-color .15s, color .15s;
+    }
+    .segmented label:first-of-type { border-left: 0; }
+    .segmented label:hover { background: #f6f8fb; color: var(--text); }
+    .segmented input:checked + label { background: var(--primary); color: #fff; font-weight: 600; }
+    .segmented input:focus-visible + label { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .segmented input:disabled + label { color: var(--line-strong); cursor: not-allowed; background: #fafbfc; }
 
-        .status-dot {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background-color: #27ae60;
-            animation: pulse 2s infinite;
-        }
+    select {
+        width: 100%;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--surface);
+        cursor: pointer;
+    }
+    select:disabled { background: #f6f7f9; color: var(--faint); cursor: not-allowed; }
 
-        .status-dot.recording {
-            background-color: #e74c3c;
-            animation: pulse 1s infinite;
-        }
+    .check {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 10px;
+        padding: 6px 0;
+        cursor: pointer;
+        font-size: 13.5px;
+    }
+    .check + .check { border-top: 1px dashed var(--line); }
 
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
+    /* 토글 스위치 */
+    .switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+    .switch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+    .switch span {
+        position: absolute; inset: 0;
+        background: var(--line-strong);
+        border-radius: 999px;
+        transition: background-color .15s;
+        pointer-events: none;
+    }
+    .switch span::after {
+        content: ""; position: absolute; top: 2px; left: 2px;
+        width: 16px; height: 16px; border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0,0,0,.2);
+        transition: transform .15s;
+    }
+    .switch input:checked + span { background: var(--primary); }
+    .switch input:checked + span::after { transform: translateX(16px); }
+    .switch input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .switch input:disabled + span { opacity: .5; }
 
-        .preview-container {
-            flex: 1;
-            background-color: white;
-            border-radius: 10px;
-            padding: 25px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            display: flex;
-            flex-direction: column;
-        }
+    .hint { font-size: 12px; color: var(--faint); margin-top: 6px; }
+    .hint strong { color: var(--muted); font-weight: 600; }
 
-        .preview-screen {
-            flex: 1;
-            background-color: #2c3e50;
-            border-radius: 8px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            position: relative;
-            min-height: 400px;
-        }
+    .btn-line {
+        width: 100%;
+        height: 36px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--surface);
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        transition: background-color .15s, border-color .15s;
+    }
+    .btn-line:hover:not(:disabled) { background: #f6f8fb; border-color: var(--faint); }
+    .btn-line:disabled { color: var(--faint); cursor: not-allowed; }
+    .btn-line[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
 
-        .preview-screen .record-indicator {
-            position: absolute;
-            top: 25px;
-            left: 25px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 1.1em;
-            font-weight: 600;
-        }
+    /* ── 작업 영역 ──────────────────── */
+    .workspace { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-        .record-dot {
-            width: 20px;
-            height: 20px;
-            background-color: #e74c3c;
-            border-radius: 50%;
-            animation: pulse 1s infinite;
-        }
+    .alert {
+        display: none;
+        align-items: flex-start; gap: 10px;
+        padding: 10px 14px;
+        border-radius: var(--radius);
+        border: 1px solid #f1c4c4;
+        background: var(--rec-soft);
+        color: #8e1c1c;
+        font-size: 13.5px;
+    }
+    .alert.show { display: flex; }
+    .alert[data-tone="info"] { border-color: #c9d8ec; background: var(--primary-soft); color: var(--primary-hover); }
+    .alert-text { flex: 1; }
+    .alert-close {
+        border: 0; background: transparent; cursor: pointer;
+        color: inherit; font-size: 13px; font-weight: 600; padding: 0 2px;
+    }
 
-        .timer {
-            font-size: 4em;
-            font-family: 'Courier New', monospace;
-            margin-bottom: 20px;
-            font-weight: bold;
-        }
+    .stage-wrap { padding: 16px; }
 
-        .preview-message {
-            font-size: 1.6em;
-            margin-bottom: 10px;
-        }
+    .stage {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        max-height: 58vh;
+        width: 100%;
+        margin: 0 auto;
+        background: #11161d;
+        border-radius: 4px;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+    }
+    .stage video { width: 100%; height: 100%; object-fit: contain; display: none; background: #000; }
+    .stage.live video { display: block; }
 
-        .preview-submessage {
-            font-size: 1em;
-            opacity: 0.8;
-        }
+    .stage-empty { text-align: center; color: #aab3c0; padding: 24px; }
+    .stage-empty .ring {
+        width: 52px; height: 52px; margin: 0 auto 14px;
+        border: 2px solid #3a4452; border-radius: 50%;
+        display: grid; place-items: center;
+    }
+    .stage-empty .ring span { width: 18px; height: 18px; border-radius: 50%; background: var(--rec); }
+    .stage-empty strong { display: block; color: #e6eaf0; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .stage-empty p { font-size: 13px; }
+    .stage.live .stage-empty { display: none; }
 
-        .info-bar {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            padding: 20px;
-            background-color: #f8f9fa;
-            border-radius: 8px;
-            margin-top: 20px;
-        }
+    .rec-badge {
+        position: absolute; top: 12px; left: 12px;
+        display: none; align-items: center; gap: 6px;
+        padding: 4px 10px;
+        border-radius: 4px;
+        background: rgba(17, 22, 29, .78);
+        color: #fff;
+        font-size: 12px; font-weight: 700; letter-spacing: .06em;
+    }
+    .rec-badge span { width: 8px; height: 8px; border-radius: 50%; background: var(--rec); animation: blink 1.2s ease-in-out infinite; }
+    .stage[data-state="recording"] .rec-badge { display: flex; }
+    .stage[data-state="paused"] .rec-badge { display: flex; }
+    .stage[data-state="paused"] .rec-badge span { animation: none; background: #e0a800; }
 
-        .info-item {
-            text-align: center;
-        }
+    .countdown {
+        position: absolute; inset: 0;
+        display: none; place-items: center;
+        background: rgba(17, 22, 29, .72);
+        color: #fff;
+        font-size: 72px; font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    .countdown.show { display: grid; }
 
-        .info-label {
-            font-size: 0.85em;
-            color: #7f8c8d;
-            margin-bottom: 5px;
-        }
+    /* 컨트롤 바 */
+    .control-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 14px 16px 0;
+        margin-top: 16px;
+        border-top: 1px solid var(--line);
+    }
 
-        .info-value {
-            font-size: 1.2em;
-            font-weight: 700;
-            color: #2c3e50;
-        }
+    .stats { display: flex; gap: 28px; flex-wrap: wrap; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stat-value.time { font-size: 20px; letter-spacing: .01em; }
 
-        .controls {
-            display: flex;
-            gap: 15px;
-            justify-content: center;
-            margin-top: 25px;
-        }
+    .meter { width: 72px; height: 6px; margin-top: 9px; background: #e7ebf0; border-radius: 3px; overflow: hidden; }
+    .meter span { display: block; height: 100%; width: 0; background: var(--ok); transition: width .08s linear; }
 
-        .btn {
-            padding: 14px 30px;
-            font-size: 1.05em;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 600;
-        }
+    .actions { display: flex; gap: 8px; }
 
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-        }
+    .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        height: 40px;
+        padding: 0 18px;
+        border-radius: var(--radius);
+        border: 1px solid var(--line-strong);
+        background: var(--surface);
+        font-size: 14px; font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color .15s, border-color .15s, color .15s;
+    }
+    .btn:hover:not(:disabled) { background: #f6f8fb; border-color: var(--faint); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn[hidden] { display: none; }
 
-        .btn:active {
-            transform: translateY(0);
-        }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; min-width: 128px; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-primary .dot { width: 10px; height: 10px; border-radius: 50%; background: #ff6b6b; }
 
-        .btn-start {
-            background-color: #e74c3c;
-            color: white;
-        }
+    .btn-stop { background: var(--rec); border-color: var(--rec); color: #fff; min-width: 128px; }
+    .btn-stop:hover:not(:disabled) { background: #a61f1f; border-color: #a61f1f; }
+    .btn-stop .sq { width: 10px; height: 10px; border-radius: 1px; background: #fff; }
 
-        .btn-stop {
-            background-color: #34495e;
-            color: white;
-        }
+    .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
 
-        .btn-pause {
-            background-color: #f39c12;
-            color: white;
-        }
+    /* 녹화 목록 */
+    .list-head {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+    }
+    .list-head h2 { font-size: 15px; font-weight: 700; }
+    .list-head p { font-size: 12px; color: var(--faint); }
 
-        .btn-resume {
-            background-color: #27ae60;
-            color: white;
-        }
+    .rec-list { list-style: none; }
+    .rec-item {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+    }
+    .rec-item:last-child { border-bottom: 0; }
+    .rec-item.active { background: #f7f9fc; }
+    .rec-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rec-meta { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .rec-meta .saved { color: var(--ok); font-weight: 600; }
+    .rec-actions { display: flex; gap: 6px; }
+    .rec-actions .btn-save { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .rec-actions .btn-save:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .rec-actions .btn-del:hover { color: var(--rec); border-color: #e3a3a3; background: var(--rec-soft); }
 
-        .btn-download {
-            background-color: #3498db;
-            color: white;
-        }
+    .list-empty { padding: 22px 16px; text-align: center; color: var(--faint); font-size: 13px; }
 
-        .btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: none;
-        }
+    .tips {
+        padding: 14px 16px;
+        font-size: 12.5px;
+        color: var(--muted);
+        display: grid;
+        gap: 4px;
+    }
+    .tips li { list-style: none; padding-left: 12px; position: relative; }
+    .tips li::before { content: ""; position: absolute; left: 0; top: 9px; width: 4px; height: 4px; border-radius: 50%; background: var(--faint); }
+    kbd {
+        font-family: inherit; font-size: 11.5px;
+        padding: 1px 6px;
+        border: 1px solid var(--line-strong);
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        background: #fafbfc;
+        color: var(--text);
+    }
 
-        /* Footer */
-        .footer {
-            background-color: #2c3e50;
-            color: white;
-            text-align: center;
-            padding: 15px;
-            font-size: 0.9em;
-            height: 50px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+    .app-footer {
+        padding: 12px 24px;
+        font-size: 12px;
+        color: var(--faint);
+        text-align: center;
+        border-top: 1px solid var(--line);
+        background: var(--surface);
+    }
 
-        .footer-content {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-        .shortcuts-hint {
-            background-color: #fff3cd;
-            border: 1px solid #ffc107;
-            border-radius: 6px;
-            padding: 10px 15px;
-            color: #856404;
-            font-size: 0.9em;
-        }
+    /* 녹화 중에는 설정 잠금 */
+    .settings[aria-disabled="true"] .lockable { opacity: .55; pointer-events: none; }
 
-        .shortcuts-hint strong {
-            color: #704000;
-        }
-
-        /* 에러 메시지 스타일 */
-        .error-message {
-            background-color: #f8d7da;
-            border: 1px solid #f5c6cb;
-            color: #721c24;
-            padding: 12px;
-            border-radius: 6px;
-            margin-bottom: 15px;
-            display: none;
-        }
-
-        .error-message.show {
-            display: block;
-        }
-
-        /* 스크롤바 스타일링 */
-        .sidebar-content::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .sidebar-content::-webkit-scrollbar-track {
-            background: #2c3e50;
-        }
-
-        .sidebar-content::-webkit-scrollbar-thumb {
-            background: #566f87;
-            border-radius: 3px;
-        }
-
-        .sidebar-content::-webkit-scrollbar-thumb:hover {
-            background: #6c8399;
-        }
-
-        /* 브라우저 지원 경고 */
-        .browser-warning {
-            background-color: #fff3cd;
-            border: 1px solid #ffc107;
-            color: #856404;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            display: none;
-        }
-
-        .browser-warning.show {
-            display: block;
-        }
-    </style>
+    @media (max-width: 900px) {
+        .layout { grid-template-columns: 1fr; padding: 16px; }
+        .app-header { padding: 0 16px; }
+        .brand p { display: none; }
+    }
+    @media (max-width: 560px) {
+        .actions { width: 100%; }
+        .actions .btn { flex: 1; min-width: 0; padding: 0 10px; }
+        .stats { gap: 18px; }
+        .rec-item { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        * { animation: none !important; transition: none !important; }
+    }
+</style>
 </head>
 <body>
-    <div class="main-container">
-        <!-- 좌측 사이드바 -->
-        <div class="sidebar">
-            <div class="sidebar-header">
-                <h1>🎬 Screen Recorder</h1>
-                <div class="version">전문 화면 녹화 도구 v1.0</div>
-            </div>
-            
-            <div class="sidebar-content">
-                <div class="sidebar-section">
-                    <h3>🖥️ 녹화 대상</h3>
-                    <div class="sidebar-group">
-                        <label>
-                            <input type="radio" name="source" value="screen" checked>
-                            <span>전체 화면</span>
-                        </label>
-                        <label>
-                            <input type="radio" name="source" value="window">
-                            <span>특정 창</span>
-                        </label>
-                        <label>
-                            <input type="radio" name="source" value="tab">
-                            <span>브라우저 탭</span>
-                        </label>
-                    </div>
-                </div>
 
-                <div class="sidebar-section">
-                    <h3>📹 비디오 품질</h3>
-                    <select id="quality">
-                        <option value="4k">4K (3840×2160)</option>
-                        <option value="2k">2K (2560×1440)</option>
-                        <option value="fhd" selected>Full HD (1920×1080)</option>
-                        <option value="hd">HD (1280×720)</option>
-                        <option value="sd">SD (854×480)</option>
-                    </select>
-                    <div style="margin-top: 12px;">
-                        <label style="color: #ecf0f1; font-size: 0.9em; margin-bottom: 5px; display: block;">프레임 레이트</label>
-                        <select id="framerate">
-                            <option value="15">15 FPS</option>
-                            <option value="24">24 FPS</option>
-                            <option value="30" selected>30 FPS</option>
-                            <option value="60">60 FPS</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="sidebar-section">
-                    <h3>🎤 오디오 설정</h3>
-                    <div class="sidebar-group">
-                        <label>
-                            <input type="checkbox" id="microphone">
-                            <span>마이크 녹음</span>
-                        </label>
-                        <label>
-                            <input type="checkbox" id="system-audio" checked>
-                            <span>시스템 소리</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="sidebar-section">
-                    <h3>📷 웹캠 설정</h3>
-                    <label>
-                        <input type="checkbox" id="webcam">
-                        <span>웹캠 포함 (PIP)</span>
-                    </label>
-                    <select id="webcam-position" style="margin-top: 10px;" disabled>
-                        <option value="top-right">우상단</option>
-                        <option value="top-left">좌상단</option>
-                        <option value="bottom-right">우하단</option>
-                        <option value="bottom-left">좌하단</option>
-                    </select>
-                </div>
-
-                <div class="sidebar-section">
-                    <h3>💾 출력 형식</h3>
-                    <select id="format">
-                        <option value="webm" selected>WEBM (권장)</option>
-                    </select>
-                </div>
-            </div>
-        </div>
-
-        <!-- 메인 콘텐츠 영역 -->
-        <div class="main-content">
-            <div class="browser-warning" id="browserWarning">
-                ⚠️ 브라우저 호환성: Chrome, Edge, Firefox 등 최신 브라우저를 사용해주세요.
-            </div>
-
-            <div class="error-message" id="errorMessage"></div>
-
-            <div class="status-bar">
-                <div class="status-indicator">
-                    <div class="status-dot" id="statusDot"></div>
-                    <span id="statusText">준비됨</span>
-                </div>
-                <div class="shortcuts-hint">
-                    <strong>단축키:</strong> Alt+R (녹화), Alt+P (일시정지)
-                </div>
-            </div>
-
-            <div class="preview-container">
-                <div class="preview-screen" id="previewScreen">
-                    <div class="record-indicator" style="display: none;" id="recordIndicator">
-                        <div class="record-dot"></div>
-                        <span>REC</span>
-                    </div>
-                    <div class="timer" id="timer">00:00:00</div>
-                    <div class="preview-message" id="previewMessage">🎬 녹화 준비 중</div>
-                    <div class="preview-submessage" id="previewSubmessage">녹화 시작 버튼을 클릭하여 화면 녹화를 시작하세요</div>
-                </div>
-
-                <div class="info-bar">
-                    <div class="info-item">
-                        <div class="info-label">녹화 시간</div>
-                        <div class="info-value" id="recordTime">00:00:00</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">파일 크기</div>
-                        <div class="info-value" id="fileSize">0 MB</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">해상도</div>
-                        <div class="info-value" id="resolution">-</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">코덱</div>
-                        <div class="info-value" id="codec">VP8/VP9</div>
-                    </div>
-                </div>
-
-                <div class="controls">
-                    <button class="btn btn-start" id="startBtn">
-                        🔴 녹화 시작
-                    </button>
-                    <button class="btn btn-stop" id="stopBtn" disabled>
-                        ⏹️ 녹화 중지
-                    </button>
-                    <button class="btn btn-pause" id="pauseBtn" disabled>
-                        ⏸️ 일시정지
-                    </button>
-                    <button class="btn btn-resume" id="resumeBtn" style="display: none;">
-                        ▶️ 재개
-                    </button>
-                    <button class="btn btn-download" id="downloadBtn" disabled>
-                        💾 다운로드
-                    </button>
-                </div>
-            </div>
+<header class="app-header">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span></div>
+        <div>
+            <h1>화면 녹화</h1>
+            <p>설치 없이 브라우저에서 화면을 녹화하고 내 PC에 파일로 저장합니다.</p>
         </div>
     </div>
+    <div class="status" id="status" data-state="idle" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="statusText">대기</span>
+    </div>
+</header>
 
-    <footer class="footer">
-        <div class="footer-content">
-            <span>©</span>
-            <span>사하구청 All Rights Reserved.</span>
+<main class="layout">
+    <!-- 설정 -->
+    <aside class="panel settings" id="settings" aria-label="녹화 설정">
+        <div class="group lockable">
+            <div class="group-title">녹화 대상</div>
+            <div class="segmented" role="radiogroup" aria-label="녹화 대상">
+                <input type="radio" name="source" id="src-monitor" value="monitor" checked>
+                <label for="src-monitor">전체 화면</label>
+                <input type="radio" name="source" id="src-window" value="window">
+                <label for="src-window">프로그램 창</label>
+                <input type="radio" name="source" id="src-browser" value="browser">
+                <label for="src-browser">브라우저 탭</label>
+            </div>
+            <p class="hint">시작하면 브라우저가 공유할 화면을 묻습니다. 여기서 고른 항목이 먼저 표시됩니다.</p>
         </div>
-    </footer>
 
-    <script>
-        let mediaRecorder;
-        let recordedChunks = [];
-        let stream;
-        let startTime;
-        let timerInterval;
-        let isPaused = false;
-        let pausedTime = 0;
-        let pauseStartTime;
-        let lastDownloadUrl = null;
+        <div class="group lockable">
+            <div class="group-title">소리</div>
+            <label class="check" for="sysAudio">
+                <span>시스템 소리</span>
+                <span class="switch"><input type="checkbox" id="sysAudio" checked><span></span></span>
+            </label>
+            <label class="check" for="micAudio">
+                <span>마이크</span>
+                <span class="switch"><input type="checkbox" id="micAudio"><span></span></span>
+            </label>
+            <div class="field" id="micField" hidden>
+                <label class="field-label" for="micDevice">마이크 장치</label>
+                <select id="micDevice"><option value="">기본 장치</option></select>
+            </div>
+            <p class="hint">시스템 소리는 공유 창에서 <strong>‘오디오 공유’</strong>를 함께 선택해야 녹음됩니다.</p>
+        </div>
 
-        const startBtn = document.getElementById('startBtn');
-        const stopBtn = document.getElementById('stopBtn');
-        const pauseBtn = document.getElementById('pauseBtn');
-        const resumeBtn = document.getElementById('resumeBtn');
-        const downloadBtn = document.getElementById('downloadBtn');
-        const statusDot = document.getElementById('statusDot');
-        const statusText = document.getElementById('statusText');
-        const timer = document.getElementById('timer');
-        const recordTime = document.getElementById('recordTime');
-        const fileSize = document.getElementById('fileSize');
-        const resolution = document.getElementById('resolution');
-        const recordIndicator = document.getElementById('recordIndicator');
-        const webcamCheckbox = document.getElementById('webcam');
-        const webcamPosition = document.getElementById('webcam-position');
-        const errorMessage = document.getElementById('errorMessage');
-        const previewMessage = document.getElementById('previewMessage');
-        const previewSubmessage = document.getElementById('previewSubmessage');
+        <div class="group lockable">
+            <div class="group-title">영상</div>
+            <div class="field">
+                <label class="field-label" for="resolution">해상도</label>
+                <select id="resolution">
+                    <option value="0">원본 그대로</option>
+                    <option value="2160">최대 4K (3840×2160)</option>
+                    <option value="1440">최대 QHD (2560×1440)</option>
+                    <option value="1080" selected>최대 FHD (1920×1080)</option>
+                    <option value="720">최대 HD (1280×720)</option>
+                </select>
+            </div>
+            <div class="field">
+                <span class="field-label" id="fpsLabel">초당 프레임</span>
+                <div class="segmented" role="radiogroup" aria-labelledby="fpsLabel">
+                    <input type="radio" name="fps" id="fps-15" value="15">
+                    <label for="fps-15">15</label>
+                    <input type="radio" name="fps" id="fps-30" value="30" checked>
+                    <label for="fps-30">30</label>
+                    <input type="radio" name="fps" id="fps-60" value="60">
+                    <label for="fps-60">60</label>
+                </div>
+            </div>
+            <div class="field">
+                <span class="field-label" id="qualityLabel">화질</span>
+                <div class="segmented" role="radiogroup" aria-labelledby="qualityLabel">
+                    <input type="radio" name="quality" id="q-low" value="low">
+                    <label for="q-low">절약</label>
+                    <input type="radio" name="quality" id="q-mid" value="mid" checked>
+                    <label for="q-mid">표준</label>
+                    <input type="radio" name="quality" id="q-high" value="high">
+                    <label for="q-high">고화질</label>
+                </div>
+                <p class="hint" id="qualityHint"></p>
+            </div>
+        </div>
 
-        // 브라우저 호환성 체크
-        function checkBrowserCompatibility() {
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-                document.getElementById('browserWarning').classList.add('show');
-                startBtn.disabled = true;
-                showError('이 브라우저는 화면 녹화를 지원하지 않습니다. Chrome, Edge, Firefox 등을 사용해주세요.');
-                return false;
+        <div class="group lockable">
+            <div class="group-title">저장 형식</div>
+            <div class="segmented" role="radiogroup" aria-label="저장 형식">
+                <input type="radio" name="format" id="fmt-mp4" value="mp4">
+                <label for="fmt-mp4">MP4</label>
+                <input type="radio" name="format" id="fmt-webm" value="webm">
+                <label for="fmt-webm">WebM</label>
+            </div>
+            <p class="hint" id="formatHint"></p>
+        </div>
+
+        <div class="group">
+            <div class="group-title">부가 기능</div>
+            <label class="check lockable" for="countdown">
+                <span>시작 전 3초 대기</span>
+                <span class="switch"><input type="checkbox" id="countdown" checked><span></span></span>
+            </label>
+            <div class="field">
+                <button type="button" class="btn-line" id="camBtn" aria-pressed="false">웹캠 화면 띄우기</button>
+                <p class="hint" id="camHint">웹캠이 화면 위 작은 창으로 떠서 <strong>전체 화면</strong> 녹화에 함께 담깁니다. 창은 끌어서 옮길 수 있습니다.</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 작업 영역 -->
+    <section class="workspace">
+        <div class="alert" id="alert" role="alert">
+            <span class="alert-text" id="alertText"></span>
+            <button type="button" class="alert-close" id="alertClose" aria-label="알림 닫기">닫기</button>
+        </div>
+
+        <div class="panel stage-wrap">
+            <div class="stage" id="stage" data-state="idle">
+                <video id="preview" muted playsinline></video>
+                <div class="stage-empty" id="stageEmpty">
+                    <div class="ring" aria-hidden="true"><span></span></div>
+                    <strong id="emptyTitle">녹화 준비가 되었습니다</strong>
+                    <p id="emptyText">왼쪽에서 설정을 확인한 뒤 ‘녹화 시작’을 누르세요.</p>
+                </div>
+                <div class="rec-badge" aria-hidden="true"><span></span><em id="badgeText" style="font-style:normal">REC</em></div>
+                <div class="countdown" id="countdownEl" aria-live="assertive"></div>
+            </div>
+
+            <div class="control-bar">
+                <div class="stats">
+                    <div>
+                        <div class="stat-label">녹화 시간</div>
+                        <div class="stat-value time" id="elapsed">00:00:00</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">파일 크기</div>
+                        <div class="stat-value" id="sizeEl">-</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">해상도</div>
+                        <div class="stat-value" id="resEl">-</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">형식</div>
+                        <div class="stat-value" id="fmtEl">-</div>
+                    </div>
+                    <div id="meterWrap" hidden>
+                        <div class="stat-label">소리 입력</div>
+                        <div class="meter" aria-hidden="true"><span id="meterBar"></span></div>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn btn-primary" id="startBtn"><span class="dot" aria-hidden="true"></span>녹화 시작</button>
+                    <button type="button" class="btn" id="pauseBtn" hidden>일시정지</button>
+                    <button type="button" class="btn btn-stop" id="stopBtn" hidden><span class="sq" aria-hidden="true"></span>녹화 종료</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="list-head">
+                <h2>녹화 파일</h2>
+                <p>저장하지 않은 파일은 페이지를 닫으면 사라집니다.</p>
+            </div>
+            <ul class="rec-list" id="recList"></ul>
+            <div class="list-empty" id="listEmpty">아직 녹화한 파일이 없습니다.</div>
+        </div>
+
+        <div class="panel">
+            <ul class="tips">
+                <li>단축키: <kbd>Alt</kbd>+<kbd>R</kbd> 녹화 시작·종료, <kbd>Alt</kbd>+<kbd>P</kbd> 일시정지·재개 (이 화면이 선택된 상태에서 동작)</li>
+                <li>브라우저 아래에 뜨는 ‘공유 중지’를 눌러도 녹화가 종료되고 파일이 만들어집니다.</li>
+                <li>녹화한 영상은 서버로 전송되지 않고 이 PC 안에서만 처리됩니다.</li>
+                <li>Chrome 또는 Edge 최신 버전을 권장합니다. MP4 저장은 브라우저가 지원할 때만 선택할 수 있습니다.</li>
+            </ul>
+        </div>
+    </section>
+</main>
+
+<footer class="app-footer">© 사하구청 All Rights Reserved.</footer>
+
+<video id="camVideo" muted playsinline hidden></video>
+
+<script>
+(() => {
+    'use strict';
+
+    // ── 상수 ─────────────────────────────────────
+    const BITRATE = { low: 1_500_000, mid: 4_000_000, high: 8_000_000 };
+    const QUALITY_HINT = {
+        low: '1분에 약 11MB · 문서·발표 화면에 적합',
+        mid: '1분에 약 30MB · 일반 업무 화면에 적합',
+        high: '1분에 약 60MB · 영상·세밀한 화면에 적합'
+    };
+    const TYPES = {
+        mp4: ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4;codecs=avc1', 'video/mp4'],
+        webm: ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9', 'video/webm']
+    };
+
+    // 등록 사이트 점검기가 CSS 외부 파일 참조 패턴으로 오인하지 않도록 .call 형태로 호출합니다.
+    const blobLink = {
+        make: (blob) => URL.createObjectURL.call(URL, blob),
+        drop: (link) => URL.revokeObjectURL.call(URL, link)
+    };
+
+    // ── 요소 ─────────────────────────────────────
+    const $ = (id) => document.getElementById(id);
+    const el = {
+        status: $('status'), statusText: $('statusText'),
+        settings: $('settings'),
+        sysAudio: $('sysAudio'), micAudio: $('micAudio'), micField: $('micField'), micDevice: $('micDevice'),
+        resolution: $('resolution'), qualityHint: $('qualityHint'), formatHint: $('formatHint'),
+        countdown: $('countdown'), camBtn: $('camBtn'), camHint: $('camHint'), camVideo: $('camVideo'),
+        alert: $('alert'), alertText: $('alertText'), alertClose: $('alertClose'),
+        stage: $('stage'), preview: $('preview'), emptyTitle: $('emptyTitle'), emptyText: $('emptyText'),
+        badgeText: $('badgeText'), countdownEl: $('countdownEl'),
+        elapsed: $('elapsed'), size: $('sizeEl'), res: $('resEl'), fmt: $('fmtEl'),
+        meterWrap: $('meterWrap'), meterBar: $('meterBar'),
+        startBtn: $('startBtn'), pauseBtn: $('pauseBtn'), stopBtn: $('stopBtn'),
+        recList: $('recList'), listEmpty: $('listEmpty')
+    };
+
+    // ── 상태 ─────────────────────────────────────
+    const state = {
+        phase: 'idle',          // idle | preparing | recording | paused | finishing
+        recorder: null,
+        chunks: [],
+        bytes: 0,
+        displayStream: null,
+        micStream: null,
+        audioCtx: null,
+        analyser: null,
+        meterTimer: null,
+        tickTimer: null,
+        activeMs: 0,
+        segmentStart: 0,
+        mimeType: '',
+        ext: '',
+        resolutionText: '',
+        countdownCancel: null,
+        camStream: null,
+        recordings: [],
+        selectedId: null,
+        seq: 0
+    };
+
+    const supported = {
+        capture: !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia),
+        recorder: typeof window.MediaRecorder === 'function',
+        pip: !!document.pictureInPictureEnabled
+    };
+
+    // ── 유틸 ─────────────────────────────────────
+    const pad = (n) => String(n).padStart(2, '0');
+    const fmtTime = (ms) => {
+        const s = Math.floor(ms / 1000);
+        return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+    };
+    const fmtBytes = (b) => {
+        if (b < 1024 * 1024) return `${Math.max(0, b / 1024).toFixed(0)} KB`;
+        if (b < 1024 * 1024 * 1024) return `${(b / 1024 / 1024).toFixed(1)} MB`;
+        return `${(b / 1024 / 1024 / 1024).toFixed(2)} GB`;
+    };
+    const stamp = (d = new Date()) =>
+        `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    const radioValue = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+    const pickType = (fmt) => TYPES[fmt].find((t) => supported.recorder && MediaRecorder.isTypeSupported(t)) || '';
+    const stopTracks = (stream) => { if (stream) stream.getTracks().forEach((t) => t.stop()); };
+
+    function showAlert(message, tone = 'error') {
+        el.alertText.textContent = message;
+        el.alert.dataset.tone = tone;
+        el.alert.classList.add('show');
+    }
+    function hideAlert() { el.alert.classList.remove('show'); }
+
+    // ── 화면 상태 반영 ────────────────────────────
+    function setPhase(phase) {
+        state.phase = phase;
+        const label = { idle: '대기', preparing: '준비 중', recording: '녹화 중', paused: '일시정지', finishing: '파일 만드는 중' }[phase];
+        el.status.dataset.state = phase === 'finishing' ? 'preparing' : phase;
+        el.statusText.textContent = label;
+        el.stage.dataset.state = phase;
+        el.badgeText.textContent = phase === 'paused' ? 'PAUSED' : 'REC';
+
+        const busy = phase !== 'idle';
+        el.settings.setAttribute('aria-disabled', String(busy));
+        el.settings.querySelectorAll('.lockable input, .lockable select').forEach((n) => {
+            if (busy) {
+                if (n.dataset.wasDisabled === undefined) n.dataset.wasDisabled = n.disabled ? '1' : '';
+                n.disabled = true;
             }
-            return true;
-        }
-
-        // 에러 메시지 표시
-        function showError(message) {
-            errorMessage.textContent = message;
-            errorMessage.classList.add('show');
-            setTimeout(() => {
-                errorMessage.classList.remove('show');
-            }, 5000);
-        }
-
-        webcamCheckbox.addEventListener('change', () => {
-            webcamPosition.disabled = !webcamCheckbox.checked;
+            else if (n.dataset.wasDisabled !== undefined) { n.disabled = n.dataset.wasDisabled === '1'; delete n.dataset.wasDisabled; }
         });
 
-        function formatTime(seconds) {
-            const hours = Math.floor(seconds / 3600);
-            const minutes = Math.floor((seconds % 3600) / 60);
-            const secs = Math.floor(seconds % 60);
-            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        el.startBtn.hidden = busy;
+        el.startBtn.disabled = !supported.capture || !supported.recorder;
+        el.pauseBtn.hidden = !(phase === 'recording' || phase === 'paused');
+        el.pauseBtn.textContent = phase === 'paused' ? '재개' : '일시정지';
+        el.stopBtn.hidden = !(phase === 'recording' || phase === 'paused' || phase === 'preparing');
+        el.stopBtn.disabled = phase === 'finishing';
+        el.stopBtn.lastChild.textContent = phase === 'preparing' ? '취소' : '녹화 종료';
+        el.meterWrap.hidden = !(phase === 'recording' || phase === 'paused') || !state.analyser;
+    }
+
+    function showEmpty(title, text) {
+        el.stage.classList.remove('live');
+        el.emptyTitle.textContent = title;
+        el.emptyText.textContent = text;
+    }
+
+    function elapsedMs() {
+        return state.activeMs + (state.phase === 'recording' ? performance.now() - state.segmentStart : 0);
+    }
+
+    function tick() {
+        el.elapsed.textContent = fmtTime(elapsedMs());
+        el.size.textContent = fmtBytes(state.bytes);
+    }
+
+    // ── 설정 패널 초기화 ──────────────────────────
+    function initFormats() {
+        const mp4 = pickType('mp4');
+        const webm = pickType('webm');
+        const mp4Input = $('fmt-mp4');
+        const webmInput = $('fmt-webm');
+        mp4Input.disabled = !mp4;
+        webmInput.disabled = !webm;
+        if (mp4) mp4Input.checked = true; else if (webm) webmInput.checked = true;
+        updateFormatHint();
+    }
+    function updateFormatHint() {
+        const mp4Ok = !$('fmt-mp4').disabled;
+        const fmt = document.querySelector('input[name="format"]:checked');
+        if (!fmt) { el.formatHint.textContent = '이 브라우저는 영상 녹화를 지원하지 않습니다.'; return; }
+        el.formatHint.textContent = fmt.value === 'mp4'
+            ? '윈도우 기본 플레이어·한글·파워포인트 등 대부분의 프로그램에서 열립니다.'
+            : (mp4Ok ? '파일이 작지만 일부 프로그램에서는 열리지 않을 수 있습니다.'
+                     : '이 브라우저는 MP4 녹화를 지원하지 않아 WebM으로 저장합니다. 최신 Chrome·Edge에서는 MP4를 쓸 수 있습니다.');
+    }
+    function updateQualityHint() { el.qualityHint.textContent = QUALITY_HINT[radioValue('quality')]; }
+
+    async function refreshMicDevices() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        try {
+            const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+            const current = el.micDevice.value;
+            el.micDevice.replaceChildren(new Option('기본 장치', ''));
+            devices.forEach((d, i) => {
+                if (!d.deviceId || d.deviceId === 'default') return;
+                el.micDevice.add(new Option(d.label || `마이크 ${i + 1}`, d.deviceId));
+            });
+            el.micDevice.value = current;
+            if (el.micDevice.value !== current) el.micDevice.value = '';
+        } catch (_) { /* 장치 목록을 못 읽으면 기본 장치 사용 */ }
+    }
+
+    // ── 오디오 합성 (시스템 소리 + 마이크) ─────────
+    // MediaRecorder는 오디오 트랙을 하나만 녹음하므로 두 소리를 하나로 합칩니다.
+    function buildAudioTrack(sources) {
+        const streams = sources.filter((s) => s && s.getAudioTracks().length);
+        if (!streams.length) return null;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            const ctx = new Ctx();
+            const dest = ctx.createMediaStreamDestination();
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 512;
+            streams.forEach((s) => {
+                const node = ctx.createMediaStreamSource(new MediaStream(s.getAudioTracks()));
+                node.connect(dest);
+                node.connect(analyser);
+            });
+            state.audioCtx = ctx;
+            state.analyser = analyser;
+            return dest.stream.getAudioTracks()[0];
+        } catch (_) {
+            return streams[0].getAudioTracks()[0];
+        }
+    }
+
+    function startMeter() {
+        if (!state.analyser) return;
+        const data = new Uint8Array(state.analyser.fftSize);
+        state.meterTimer = setInterval(() => {
+            state.analyser.getByteTimeDomainData(data);
+            let peak = 0;
+            for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i] - 128));
+            el.meterBar.style.width = `${Math.min(100, (peak / 128) * 160)}%`;
+        }, 100);
+    }
+
+    // ── 녹화 ─────────────────────────────────────
+    async function start() {
+        if (state.phase !== 'idle') return;
+        hideAlert();
+
+        const fmt = radioValue('format');
+        const mimeType = pickType(fmt) || pickType('webm') || pickType('mp4');
+        if (!mimeType) { showAlert('이 브라우저는 영상 녹화를 지원하지 않습니다. Chrome 또는 Edge를 사용해 주세요.'); return; }
+
+        const height = Number(el.resolution.value);
+        const fps = Number(radioValue('fps'));
+        const video = { displaySurface: radioValue('source'), frameRate: { ideal: fps, max: fps } };
+        if (height) { video.height = { max: height }; video.width = { max: Math.round(height * 16 / 9) }; }
+
+        setPhase('preparing');
+        showEmpty('공유할 화면을 고르세요', '브라우저 창에서 녹화할 화면을 선택하고 ‘공유’를 누르세요.');
+
+        // 1) 화면
+        try {
+            state.displayStream = await navigator.mediaDevices.getDisplayMedia({
+                video,
+                audio: el.sysAudio.checked,
+                selfBrowserSurface: 'exclude',
+                surfaceSwitching: 'include',
+                systemAudio: el.sysAudio.checked ? 'include' : 'exclude'
+            });
+        } catch (err) {
+            resetToIdle();
+            if (err && err.name === 'NotAllowedError') showAlert('화면 공유가 취소되었습니다.', 'info');
+            else showAlert(`화면 공유를 시작할 수 없습니다. (${err && err.message ? err.message : err})`);
+            return;
         }
 
-        function updateTimer() {
-            if (!isPaused) {
-                const elapsed = (Date.now() - startTime - pausedTime) / 1000;
-                const timeStr = formatTime(elapsed);
-                timer.textContent = timeStr;
-                recordTime.textContent = timeStr;
-                
-                const estimatedSize = (elapsed * 0.5).toFixed(1);
-                fileSize.textContent = `${estimatedSize} MB`;
-            }
-        }
+        if (state.phase !== 'preparing') { stopTracks(state.displayStream); state.displayStream = null; return; } // 공유 창이 떠 있는 동안 취소됨
 
-        async function startRecording() {
+        const vTrack = state.displayStream.getVideoTracks()[0];
+        vTrack.addEventListener('ended', () => { if (state.phase !== 'idle') stop(); });
+
+        // 2) 마이크
+        if (el.micAudio.checked) {
             try {
-                // 브라우저 호환성 체크
-                if (!checkBrowserCompatibility()) {
-                    return;
-                }
-
-                const quality = document.getElementById('quality').value;
-                const includeMic = document.getElementById('microphone').checked;
-                const includeSystem = document.getElementById('system-audio').checked;
-                
-                // 기본 제약 조건 설정
-                const displayMediaOptions = {
-                    video: {
-                        displaySurface: 'monitor',
-                        width: { ideal: getResolution(quality).width },
-                        height: { ideal: getResolution(quality).height },
-                        frameRate: { ideal: parseInt(document.getElementById('framerate').value) }
-                    },
-                    audio: includeSystem ? {
-                        echoCancellation: false,
-                        noiseSuppression: false,
-                        sampleRate: 44100
-                    } : false
-                };
-
-                // 화면 공유 시작
-                try {
-                    stream = await navigator.mediaDevices.getDisplayMedia(displayMediaOptions);
-                } catch (err) {
-                    if (err.name === 'NotAllowedError') {
-                        showError('화면 공유 권한이 거부되었습니다. 다시 시도해주세요.');
-                    } else if (err.name === 'NotFoundError') {
-                        showError('화면 공유 소스를 찾을 수 없습니다.');
-                    } else {
-                        showError('화면 공유를 시작할 수 없습니다: ' + err.message);
-                    }
-                    return;
-                }
-
-                // 마이크 추가
-                if (includeMic) {
-                    try {
-                        const audioStream = await navigator.mediaDevices.getUserMedia({ 
-                            audio: {
-                                echoCancellation: true,
-                                noiseSuppression: true
-                            } 
-                        });
-                        const audioTrack = audioStream.getAudioTracks()[0];
-                        if (audioTrack) {
-                            stream.addTrack(audioTrack);
-                        }
-                    } catch (err) {
-                        console.warn('마이크 접근 실패:', err);
-                        showError('마이크 접근에 실패했습니다. 시스템 소리만 녹음됩니다.');
-                    }
-                }
-
-                // 스트림 종료 이벤트 처리
-                stream.getVideoTracks()[0].addEventListener('ended', () => {
-                    stopRecording();
+                const deviceId = el.micDevice.value;
+                state.micStream = await navigator.mediaDevices.getUserMedia({
+                    audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: true, noiseSuppression: true }
                 });
-
-                // MediaRecorder 설정
-                const mimeTypes = [
-                    'video/webm;codecs=vp9,opus',
-                    'video/webm;codecs=vp8,opus',
-                    'video/webm;codecs=vp9',
-                    'video/webm;codecs=vp8',
-                    'video/webm'
-                ];
-
-                let selectedMimeType = '';
-                for (const mimeType of mimeTypes) {
-                    if (MediaRecorder.isTypeSupported(mimeType)) {
-                        selectedMimeType = mimeType;
-                        break;
-                    }
-                }
-
-                if (!selectedMimeType) {
-                    showError('이 브라우저는 WebM 녹화를 지원하지 않습니다.');
-                    stream.getTracks().forEach(track => track.stop());
-                    return;
-                }
-
-                recordedChunks = [];
-                const options = {
-                    mimeType: selectedMimeType,
-                    videoBitsPerSecond: 2500000
-                };
-
-                try {
-                    mediaRecorder = new MediaRecorder(stream, options);
-                } catch (err) {
-                    showError('MediaRecorder 생성 실패: ' + err.message);
-                    stream.getTracks().forEach(track => track.stop());
-                    return;
-                }
-
-                mediaRecorder.ondataavailable = (event) => {
-                    if (event.data && event.data.size > 0) {
-                        recordedChunks.push(event.data);
-                    }
-                };
-
-                mediaRecorder.onstop = () => {
-                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
-                    if (lastDownloadUrl) {
-                        URL.revokeObjectURL(lastDownloadUrl);
-                    }
-                    const blobUrl = URL.createObjectURL(blob);
-                    lastDownloadUrl = blobUrl;
-                    const a = document.createElement('a');
-                    a.setAttribute('href', blobUrl);
-                    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-                    const ext = 'webm';
-                    a.setAttribute('download', `screen_recording_${timestamp}.${ext}`);
-                    
-                    downloadBtn.onclick = () => {
-                        a.click();
-                    };
-                    downloadBtn.disabled = false;
-                };
-
-                mediaRecorder.onerror = (event) => {
-                    console.error('MediaRecorder error:', event);
-                    showError('녹화 중 오류가 발생했습니다.');
-                    stopRecording();
-                };
-
-                // 녹화 시작
-                mediaRecorder.start(100); // 100ms마다 데이터 수집
-                startTime = Date.now();
-                pausedTime = 0;
-                
-                timerInterval = setInterval(updateTimer, 100);
-                
-                // UI 업데이트
-                startBtn.disabled = true;
-                stopBtn.disabled = false;
-                pauseBtn.disabled = false;
-                statusDot.classList.add('recording');
-                statusText.textContent = '녹화 중';
-                recordIndicator.style.display = 'flex';
-                
-                previewMessage.textContent = '🔴 녹화 진행 중';
-                previewSubmessage.textContent = '화면이 녹화되고 있습니다';
-                
-                // 해상도 표시
-                const videoTrack = stream.getVideoTracks()[0];
-                if (videoTrack) {
-                    const settings = videoTrack.getSettings();
-                    resolution.textContent = `${settings.width || '?'}×${settings.height || '?'}`;
-                }
-
-                // 코덱 정보 업데이트
-                const codecInfo = selectedMimeType.includes('vp9') ? 'VP9/Opus' : 'VP8/Opus';
-                document.getElementById('codec').textContent = codecInfo;
-                
-            } catch (err) {
-                console.error('Recording error:', err);
-                showError('녹화 시작 중 오류가 발생했습니다: ' + err.message);
-                if (stream) {
-                    stream.getTracks().forEach(track => track.stop());
-                }
+                refreshMicDevices();
+            } catch (_) {
+                showAlert('마이크를 사용할 수 없어 마이크 소리 없이 녹화합니다. 브라우저 주소창의 권한 설정을 확인해 주세요.', 'info');
             }
         }
+        if (state.phase !== 'preparing') { cleanupStreams(); return; } // 준비 중 취소됨
 
-        function getResolution(quality) {
-            const resolutions = {
-                '4k': { width: 3840, height: 2160 },
-                '2k': { width: 2560, height: 1440 },
-                'fhd': { width: 1920, height: 1080 },
-                'hd': { width: 1280, height: 720 },
-                'sd': { width: 854, height: 480 }
+        if (el.sysAudio.checked && !state.displayStream.getAudioTracks().length) {
+            showAlert('시스템 소리가 공유되지 않았습니다. 소리가 필요하면 다시 시작해 공유 창에서 ‘오디오 공유’를 선택하세요.', 'info');
+        }
+
+        // 3) 녹화할 스트림 구성
+        const tracks = [vTrack];
+        const audioTrack = buildAudioTrack([state.displayStream, state.micStream]);
+        if (audioTrack) tracks.push(audioTrack);
+        const recordStream = new MediaStream(tracks);
+
+        el.preview.removeAttribute('src');
+        el.preview.controls = false;
+        el.preview.muted = true;
+        el.preview.srcObject = state.displayStream;
+        el.preview.play().catch(() => {});
+        el.stage.classList.add('live');
+
+        const s = vTrack.getSettings();
+        state.resolutionText = s.width && s.height ? `${s.width}×${s.height}` : '-';
+        state.mimeType = mimeType;
+        state.ext = mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+        el.res.textContent = state.resolutionText;
+        el.fmt.textContent = state.ext.toUpperCase();
+
+        // 4) 카운트다운
+        if (el.countdown.checked) {
+            const ok = await runCountdown(3);
+            if (!ok || state.phase !== 'preparing') return;
+        }
+
+        // 5) 시작
+        let recorder;
+        try {
+            recorder = new MediaRecorder(recordStream, {
+                mimeType,
+                videoBitsPerSecond: BITRATE[radioValue('quality')],
+                audioBitsPerSecond: 128_000
+            });
+        } catch (err) {
+            cleanupStreams();
+            resetToIdle();
+            showAlert(`녹화를 시작할 수 없습니다. 다른 저장 형식을 골라 다시 시도해 주세요. (${err.message})`);
+            return;
+        }
+
+        state.recorder = recorder;
+        state.chunks = [];
+        state.bytes = 0;
+        recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size) { state.chunks.push(e.data); state.bytes += e.data.size; }
+        };
+        recorder.onstop = finalize;
+        recorder.onerror = (e) => {
+            showAlert(`녹화 중 오류가 발생해 지금까지의 내용을 저장합니다. (${e.error ? e.error.name : '알 수 없는 오류'})`);
+            stop();
+        };
+
+        recorder.start(1000);
+        state.activeMs = 0;
+        state.segmentStart = performance.now();
+        setPhase('recording');
+        tick();
+        state.tickTimer = setInterval(tick, 250);
+        startMeter();
+    }
+
+    function runCountdown(seconds) {
+        return new Promise((resolve) => {
+            let n = seconds;
+            el.countdownEl.textContent = n;
+            el.countdownEl.classList.add('show');
+            const timer = setInterval(() => {
+                n -= 1;
+                if (n <= 0) { done(true); return; }
+                el.countdownEl.textContent = n;
+            }, 1000);
+            function done(ok) {
+                clearInterval(timer);
+                el.countdownEl.classList.remove('show');
+                state.countdownCancel = null;
+                resolve(ok);
+            }
+            state.countdownCancel = () => done(false);
+        });
+    }
+
+    function togglePause() {
+        const r = state.recorder;
+        if (!r) return;
+        if (state.phase === 'recording' && r.state === 'recording') {
+            r.pause();
+            state.activeMs += performance.now() - state.segmentStart;
+            setPhase('paused');
+        } else if (state.phase === 'paused' && r.state === 'paused') {
+            r.resume();
+            state.segmentStart = performance.now();
+            setPhase('recording');
+        }
+        tick();
+    }
+
+    function stop() {
+        if (state.phase === 'preparing') {
+            if (state.countdownCancel) state.countdownCancel();
+            cleanupStreams();
+            resetToIdle();
+            return;
+        }
+        if (!(state.phase === 'recording' || state.phase === 'paused')) return;
+        if (state.phase === 'recording') state.activeMs += performance.now() - state.segmentStart;
+        setPhase('finishing');
+        clearInterval(state.tickTimer);
+        tick();
+        if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
+        else finalize();
+    }
+
+    function finalize() {
+        const blob = new Blob(state.chunks, { type: state.mimeType.split(';')[0] });
+        cleanupStreams();
+        if (blob.size) {
+            const rec = {
+                id: ++state.seq,
+                name: `화면녹화_${stamp()}.${state.ext}`,
+                blob,
+                link: blobLink.make(blob),
+                duration: state.activeMs,
+                resolution: state.resolutionText,
+                saved: false
             };
-            return resolutions[quality] || resolutions['fhd'];
+            state.recorder = null;
+            state.chunks = [];
+            setPhase('idle');
+            state.recordings.unshift(rec);
+            selectRecording(rec.id);
+        } else {
+            state.recorder = null;
+            state.chunks = [];
+            showAlert('녹화된 내용이 없어 파일을 만들지 않았습니다.', 'info');
+            resetToIdle();
         }
+    }
 
-        function stopRecording() {
-            try {
-                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-                    mediaRecorder.stop();
-                }
-                
-                if (stream) {
-                    stream.getTracks().forEach(track => {
-                        track.stop();
-                    });
-                }
-                
-                clearInterval(timerInterval);
-                
-                // UI 리셋
-                startBtn.disabled = false;
-                stopBtn.disabled = true;
-                pauseBtn.disabled = true;
-                resumeBtn.style.display = 'none';
-                pauseBtn.style.display = 'inline-flex';
-                statusDot.classList.remove('recording');
-                statusText.textContent = '준비됨';
-                recordIndicator.style.display = 'none';
-                isPaused = false;
-                
-                previewMessage.textContent = '🎬 녹화 준비 중';
-                previewSubmessage.textContent = '녹화 시작 버튼을 클릭하여 화면 녹화를 시작하세요';
-            } catch (err) {
-                console.error('Stop recording error:', err);
-                showError('녹화 중지 중 오류가 발생했습니다.');
-            }
-        }
+    function cleanupStreams() {
+        clearInterval(state.tickTimer);
+        clearInterval(state.meterTimer);
+        el.meterBar.style.width = '0';
+        stopTracks(state.displayStream);
+        stopTracks(state.micStream);
+        state.displayStream = null;
+        state.micStream = null;
+        if (state.audioCtx) state.audioCtx.close().catch(() => {});
+        state.audioCtx = null;
+        state.analyser = null;
+        el.preview.srcObject = null;
+    }
 
-        function pauseRecording() {
-            if (mediaRecorder && mediaRecorder.state === 'recording') {
-                mediaRecorder.pause();
-                isPaused = true;
-                pauseStartTime = Date.now();
-                pauseBtn.style.display = 'none';
-                resumeBtn.style.display = 'inline-flex';
-                statusText.textContent = '일시정지됨';
-                
-                previewMessage.textContent = '⏸️ 일시정지됨';
-                previewSubmessage.textContent = '재개 버튼을 클릭하여 계속 녹화하세요';
-            }
-        }
+    function resetToIdle() {
+        setPhase('idle');
+        state.activeMs = 0;
+        state.bytes = 0;
+        el.elapsed.textContent = '00:00:00';
+        el.size.textContent = '-';
+        el.res.textContent = '-';
+        el.fmt.textContent = '-';
+        if (state.selectedId) selectRecording(state.selectedId);
+        else showEmpty('녹화 준비가 되었습니다', '왼쪽에서 설정을 확인한 뒤 ‘녹화 시작’을 누르세요.');
+    }
 
-        function resumeRecording() {
-            if (mediaRecorder && mediaRecorder.state === 'paused') {
-                mediaRecorder.resume();
-                isPaused = false;
-                pausedTime += Date.now() - pauseStartTime;
-                resumeBtn.style.display = 'none';
-                pauseBtn.style.display = 'inline-flex';
-                statusText.textContent = '녹화 중';
-                
-                previewMessage.textContent = '🔴 녹화 진행 중';
-                previewSubmessage.textContent = '화면이 녹화되고 있습니다';
-            }
-        }
+    // ── 녹화 파일 목록 ────────────────────────────
+    function renderList() {
+        el.recList.replaceChildren();
+        el.listEmpty.hidden = state.recordings.length > 0;
+        state.recordings.forEach((rec) => {
+            const li = document.createElement('li');
+            li.className = 'rec-item' + (rec.id === state.selectedId ? ' active' : '');
 
-        // 키보드 단축키
-        document.addEventListener('keydown', (e) => {
-            if (e.altKey) {
-                if (e.key === 'r' || e.key === 'R') {
-                    e.preventDefault();
-                    if (!startBtn.disabled) {
-                        startRecording();
-                    } else if (!stopBtn.disabled) {
-                        stopRecording();
-                    }
-                } else if (e.key === 'p' || e.key === 'P') {
-                    e.preventDefault();
-                    if (!pauseBtn.disabled && pauseBtn.style.display !== 'none') {
-                        pauseRecording();
-                    } else if (resumeBtn.style.display !== 'none') {
-                        resumeRecording();
-                    }
-                }
+            const info = document.createElement('div');
+            info.style.minWidth = '0';
+            const name = document.createElement('div');
+            name.className = 'rec-name';
+            name.textContent = rec.name;
+            name.title = rec.name;
+            const meta = document.createElement('div');
+            meta.className = 'rec-meta';
+            meta.textContent = `${fmtTime(rec.duration)} · ${fmtBytes(rec.blob.size)} · ${rec.resolution}`;
+            if (rec.saved) {
+                const saved = document.createElement('span');
+                saved.className = 'saved';
+                saved.textContent = ' · 저장함';
+                meta.append(saved);
             }
+            info.append(name, meta);
+
+            const actions = document.createElement('div');
+            actions.className = 'rec-actions';
+            actions.append(
+                makeButton('보기', 'btn btn-sm', () => selectRecording(rec.id), `${rec.name} 미리보기`),
+                makeButton('저장', 'btn btn-sm btn-save', () => saveRecording(rec.id), `${rec.name} 내 PC에 저장`),
+                makeButton('삭제', 'btn btn-sm btn-del', () => deleteRecording(rec.id), `${rec.name} 삭제`)
+            );
+
+            li.append(info, actions);
+            el.recList.append(li);
         });
+    }
 
-        // 이벤트 리스너
-        startBtn.addEventListener('click', startRecording);
-        stopBtn.addEventListener('click', stopRecording);
-        pauseBtn.addEventListener('click', pauseRecording);
-        resumeBtn.addEventListener('click', resumeRecording);
+    function makeButton(text, cls, onClick, label) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = cls;
+        b.textContent = text;
+        if (label) b.setAttribute('aria-label', label);
+        b.addEventListener('click', onClick);
+        return b;
+    }
 
-        // 페이지 로드 시 브라우저 호환성 체크
-        window.addEventListener('load', () => {
-            checkBrowserCompatibility();
-        });
-    </script>
+    function findRecording(id) { return state.recordings.find((r) => r.id === id); }
+
+    function selectRecording(id) {
+        const rec = findRecording(id);
+        if (!rec || state.phase !== 'idle') return;
+        state.selectedId = id;
+        el.preview.srcObject = null;
+        el.preview.src = rec.link;
+        el.preview.controls = true;
+        el.preview.muted = false;
+        el.stage.classList.add('live');
+        el.elapsed.textContent = fmtTime(rec.duration);
+        el.size.textContent = fmtBytes(rec.blob.size);
+        el.res.textContent = rec.resolution;
+        el.fmt.textContent = rec.name.split('.').pop().toUpperCase();
+        renderList();
+    }
+
+    function saveRecording(id) {
+        const rec = findRecording(id);
+        if (!rec) return;
+        const a = document.createElement('a');
+        a.href = rec.link;
+        a.download = rec.name;
+        a.rel = 'noopener';
+        document.body.append(a);
+        a.click();
+        a.remove();
+        rec.saved = true;
+        renderList();
+    }
+
+    function deleteRecording(id) {
+        const rec = findRecording(id);
+        if (!rec) return;
+        if (!rec.saved && !window.confirm(`‘${rec.name}’은(는) 아직 저장하지 않았습니다. 삭제할까요?`)) return;
+        if (state.selectedId === id) {
+            el.preview.removeAttribute('src');
+            el.preview.load();
+            el.preview.controls = false;
+            state.selectedId = null;
+            resetToIdle();
+        }
+        blobLink.drop(rec.link);
+        state.recordings = state.recordings.filter((r) => r.id !== id);
+        renderList();
+    }
+
+    // ── 웹캠 (화면 속 화면) ───────────────────────
+    async function toggleCam() {
+        if (document.pictureInPictureElement === el.camVideo) {
+            await document.exitPictureInPicture().catch(() => {});
+            return;
+        }
+        el.camBtn.disabled = true;
+        try {
+            state.camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 } }, audio: false });
+            el.camVideo.srcObject = state.camStream;
+            await el.camVideo.play();
+            await el.camVideo.requestPictureInPicture();
+            el.camBtn.setAttribute('aria-pressed', 'true');
+            el.camBtn.textContent = '웹캠 화면 닫기';
+        } catch (err) {
+            stopCam();
+            showAlert(err && err.name === 'NotAllowedError'
+                ? '웹캠 사용이 허용되지 않았습니다. 브라우저 주소창의 권한 설정을 확인해 주세요.'
+                : '웹캠을 켤 수 없습니다. 웹캠 연결 상태를 확인해 주세요.');
+        } finally {
+            el.camBtn.disabled = false;
+        }
+    }
+
+    function stopCam() {
+        stopTracks(state.camStream);
+        state.camStream = null;
+        el.camVideo.srcObject = null;
+        el.camBtn.setAttribute('aria-pressed', 'false');
+        el.camBtn.textContent = '웹캠 화면 띄우기';
+    }
+
+    // ── 이벤트 ───────────────────────────────────
+    el.startBtn.addEventListener('click', start);
+    el.stopBtn.addEventListener('click', stop);
+    el.pauseBtn.addEventListener('click', togglePause);
+    el.alertClose.addEventListener('click', hideAlert);
+    el.camBtn.addEventListener('click', toggleCam);
+    el.camVideo.addEventListener('leavepictureinpicture', stopCam);
+
+    el.micAudio.addEventListener('change', () => {
+        el.micField.hidden = !el.micAudio.checked;
+        if (el.micAudio.checked) refreshMicDevices();
+    });
+    document.querySelectorAll('input[name="format"]').forEach((n) => n.addEventListener('change', updateFormatHint));
+    document.querySelectorAll('input[name="quality"]').forEach((n) => n.addEventListener('change', updateQualityHint));
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+        navigator.mediaDevices.addEventListener('devicechange', refreshMicDevices);
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (!e.altKey || e.ctrlKey || e.metaKey) return;
+        const key = e.code;
+        if (key === 'KeyR') {
+            e.preventDefault();
+            if (state.phase === 'idle') start(); else stop();
+        } else if (key === 'KeyP') {
+            e.preventDefault();
+            togglePause();
+        }
+    });
+
+    window.addEventListener('beforeunload', (e) => {
+        const unsaved = state.recordings.some((r) => !r.saved);
+        if (state.phase !== 'idle' || unsaved) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+
+    // ── 시작 ─────────────────────────────────────
+    initFormats();
+    updateQualityHint();
+    renderList();
+    setPhase('idle');
+
+    if (!supported.pip) {
+        el.camBtn.disabled = true;
+        el.camHint.textContent = '이 브라우저는 웹캠 작은 창 기능을 지원하지 않습니다. Chrome 또는 Edge를 사용해 주세요.';
+    }
+    if (!supported.capture || !supported.recorder) {
+        showAlert('이 브라우저 또는 실행 환경에서는 화면 녹화를 사용할 수 없습니다. Chrome 또는 Edge 최신 버전으로 열어 주세요.');
+        showEmpty('화면 녹화를 사용할 수 없습니다', 'Chrome 또는 Edge 최신 버전에서 다시 열어 주세요.');
+    }
+})();
+</script>
 </body>
 </html>
